@@ -1,0 +1,14 @@
+project_id = "lwqivwjpgnxgswjijhjb"
+
+[api]
+enabled = true
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+
+[auth]
+enabled = true
+enable_signup = false
+
+[auth.email]
+enable_signup = false
+enable_confirmations = true
