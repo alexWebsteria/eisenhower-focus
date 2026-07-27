@@ -935,6 +935,28 @@ h3,
   box-shadow: var(--shadow-md);
 }
 
+.task-card.is-recently-moved {
+  animation: task-arrives 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes task-arrives {
+  0% {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 0 rgba(246, 196, 76, 0.82), var(--shadow-md);
+    transform: scale(0.96);
+  }
+
+  58% {
+    border-color: #c78d16;
+    box-shadow: 0 0 0 8px rgba(246, 196, 76, 0), var(--shadow-md);
+    transform: scale(1.025);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
 .task-card.is-complete {
   background: rgba(255, 253, 248, 0.66);
   opacity: 0.66;
@@ -1069,6 +1091,12 @@ h3,
   border-radius: 11px;
   color: rgba(26, 27, 32, 0.56);
   text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-card.is-recently-moved {
+    animation: none;
+  }
 }
 
 .column-empty span {

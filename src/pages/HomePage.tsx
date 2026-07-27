@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import {
   closestCorners,
   DndContext,
@@ -37,6 +37,8 @@ export function HomePage({ ownerId }: { ownerId: string }) {
   const [sortMode, setSortMode] = useState<SortMode>('manual')
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [recentlyMovedTaskId, setRecentlyMovedTaskId] = useState<string | null>(null)
+  const movedTaskTimer = useRef<number | undefined>(undefined)
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -96,6 +98,12 @@ export function HomePage({ ownerId }: { ownerId: string }) {
     if (!updates.length) return
 
     setActionError(null)
+    setRecentlyMovedTaskId(activeId)
+    window.clearTimeout(movedTaskTimer.current)
+    movedTaskTimer.current = window.setTimeout(() => {
+      setRecentlyMovedTaskId(null)
+    }, 620)
+
     try {
       await moveTasks(updates)
     } catch {
@@ -167,6 +175,7 @@ export function HomePage({ ownerId }: { ownerId: string }) {
               quadrant="inbox"
               tasks={inboxTasks}
               dragDisabled={sortMode === 'due'}
+              recentlyMovedTaskId={recentlyMovedTaskId}
               onEdit={setEditingTask}
               onToggle={(task) => void handleToggle(task)}
             >
@@ -198,6 +207,7 @@ export function HomePage({ ownerId }: { ownerId: string }) {
                     quadrant={quadrant}
                     tasks={tasksByQuadrant.get(quadrant) ?? []}
                     dragDisabled={sortMode === 'due'}
+                    recentlyMovedTaskId={recentlyMovedTaskId}
                     onEdit={setEditingTask}
                     onToggle={(task) => void handleToggle(task)}
                   />

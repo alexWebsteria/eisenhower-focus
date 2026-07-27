@@ -7,6 +7,7 @@ import type { Task } from '../types'
 type TaskCardProps = {
   task: Task
   dragDisabled?: boolean
+  isRecentlyMoved?: boolean
   onEdit: (task: Task) => void
   onToggle: (task: Task) => void
 }
@@ -14,6 +15,7 @@ type TaskCardProps = {
 export function TaskCard({
   task,
   dragDisabled = false,
+  isRecentlyMoved = false,
   onEdit,
   onToggle,
 }: TaskCardProps) {
@@ -24,7 +26,16 @@ export function TaskCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: task.id, disabled: dragDisabled })
+  } = useSortable({
+    id: task.id,
+    disabled: dragDisabled,
+    animateLayoutChanges: ({ isSorting, wasDragging }) =>
+      isSorting || wasDragging,
+    transition: {
+      duration: 420,
+      easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    },
+  })
   const dueLabel = formatDueDate(task)
 
   return (
@@ -38,7 +49,7 @@ export function TaskCard({
       {...listeners}
       className={`task-card ${task.completed_at ? 'is-complete' : ''} ${
         isDragging ? 'is-dragging' : ''
-      }`}
+      } ${isRecentlyMoved ? 'is-recently-moved' : ''}`}
     >
       <button
         className="task-check"

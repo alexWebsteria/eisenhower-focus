@@ -12,6 +12,7 @@ type TaskColumnProps = {
   quadrant: Quadrant
   tasks: Task[]
   dragDisabled: boolean
+  recentlyMovedTaskId: string | null
   onEdit: (task: Task) => void
   onToggle: (task: Task) => void
   children?: React.ReactNode
@@ -21,6 +22,7 @@ export function TaskColumn({
   quadrant,
   tasks,
   dragDisabled,
+  recentlyMovedTaskId,
   onEdit,
   onToggle,
   children,
@@ -58,6 +60,7 @@ export function TaskColumn({
                   key={task.id}
                   task={task}
                   dragDisabled={dragDisabled}
+                  isRecentlyMoved={task.id === recentlyMovedTaskId}
                   onEdit={onEdit}
                   onToggle={onToggle}
                 />
@@ -109,6 +112,7 @@ export function TaskColumn({
               key={task.id}
               task={task}
               dragDisabled={dragDisabled}
+              isRecentlyMoved={task.id === recentlyMovedTaskId}
               onEdit={onEdit}
               onToggle={onToggle}
             />
