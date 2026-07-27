@@ -9,13 +9,15 @@ import {
   useSensors,
 } from '@dnd-kit/core'
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
-import { ArrowDownUp, List, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowDownUp, List, RotateCcw, Sparkles, UsersRound } from 'lucide-react'
+import { AssignmentModal } from '../components/AssignmentModal'
 import { QuickAdd } from '../components/QuickAdd'
 import { TaskColumn } from '../components/TaskColumn'
 import { TaskEditor } from '../components/TaskEditor'
 import { useTasks } from '../hooks/useTasks'
+import { actOnAssignedTask, addTaskComment, assignTask } from '../lib/team'
 import { buildReorderUpdates, sortTasks } from '../lib/task-utils'
-import type { Quadrant, SortMode, Task } from '../types'
+import type { Profile, Quadrant, SortMode, Task, TaskPriority } from '../types'
 
 const matrixQuadrants: Exclude<Quadrant, 'inbox'>[] = [
   'do_now',
@@ -24,7 +26,7 @@ const matrixQuadrants: Exclude<Quadrant, 'inbox'>[] = [
   'eliminate',
 ]
 
-export function HomePage({ ownerId }: { ownerId: string }) {
+export function HomePage({ ownerId, currentProfile, profiles, selectedPersonId = '' }: { ownerId: string; currentProfile: Profile; profiles: Profile[]; selectedPersonId?: string }) {
   const {
     tasks,
     loading,
@@ -38,7 +40,12 @@ export function HomePage({ ownerId }: { ownerId: string }) {
   const [editingTask, setEditingTask] = useState<Task | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [recentlyMovedTaskId, setRecentlyMovedTaskId] = useState<string | null>(null)
+  const [filter, setFilter] = useState<'all' | 'mine' | 'assigned'>('all')
+  const [personId, setPersonId] = useState(selectedPersonId)
+  const [assigningTask, setAssigningTask] = useState<Task | null>(null)
   const movedTaskTimer = useRef<number | undefined>(undefined)
+  const canManage = currentProfile.role === 'manager'
+  const teammates = profiles.filter((profile) => profile.role === 'member')
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -56,13 +63,19 @@ export function HomePage({ ownerId }: { ownerId: string }) {
       result.set(
         quadrant,
         sortTasks(
-          tasks.filter((task) => task.quadrant === quadrant),
+          tasks.filter((task) => {
+            if (task.quadrant !== quadrant || !canManage) return task.quadrant === quadrant
+            if (personId) return task.assignee_id === personId
+            if (filter === 'mine') return task.owner_id === currentProfile.id && !task.assignee_id
+            if (filter === 'assigned') return task.owner_id === currentProfile.id && Boolean(task.assignee_id)
+            return true
+          }),
           sortMode,
         ),
       )
     }
     return result
-  }, [sortMode, tasks])
+  }, [canManage, currentProfile.id, filter, personId, sortMode, tasks])
 
   async function handleToggle(task: Task) {
     setActionError(null)
@@ -76,7 +89,7 @@ export function HomePage({ ownerId }: { ownerId: string }) {
   }
 
   async function handleDragEnd(event: DragEndEvent) {
-    if (sortMode !== 'manual' || !event.over) return
+    if (!canManage || sortMode !== 'manual' || !event.over) return
 
     const activeId = String(event.active.id)
     const overId = String(event.over.id)
@@ -106,6 +119,9 @@ export function HomePage({ ownerId }: { ownerId: string }) {
 
     try {
       await moveTasks(updates)
+      if (targetQuadrant === 'delegate') {
+        setAssigningTask({ ...activeTask, quadrant: targetQuadrant })
+      }
     } catch {
       setActionError('Spostamento non riuscito. Ho ripristinato l’ordine.')
     }
@@ -113,6 +129,31 @@ export function HomePage({ ownerId }: { ownerId: string }) {
 
   const completedCount = tasks.filter((task) => task.completed_at).length
   const inboxTasks = tasksByQuadrant.get('inbox') ?? []
+
+  async function handleAssign(task: Task, assigneeId: string, dueDate: string | null, priority: TaskPriority) {
+    setActionError(null)
+    try {
+      await assignTask(task.id, assigneeId, dueDate, task.due_time, priority)
+      await refresh()
+    } catch {
+      setActionError('Assegnazione non riuscita. Riprova.')
+      throw new Error('Assignment failed')
+    }
+  }
+
+  async function handleMemberAction(task: Task, action: 'start' | 'complete' | 'comment' | 'problem' | 'deadline_request', message?: string) {
+    setActionError(null)
+    try {
+      if (action === 'comment') {
+        await addTaskComment(task.id, message ?? '')
+      } else {
+        await actOnAssignedTask(task.id, action, message)
+      }
+      await refresh()
+    } catch {
+      setActionError('Non è stato possibile aggiornare il task.')
+    }
+  }
 
   return (
     <main className="home-page">
@@ -126,11 +167,19 @@ export function HomePage({ ownerId }: { ownerId: string }) {
           <p>
             {tasks.length === 0
               ? 'Inizia dalla inbox: una cosa alla volta.'
-              : `${tasks.length} task attivi · ${completedCount} completati oggi`}
+              : canManage
+                ? `${tasks.length} task attivi · ${completedCount} completati oggi`
+                : `${tasks.length} task assegnati a te`}
           </p>
         </div>
 
-        <div className="sort-switch" aria-label="Ordina task">
+        <div className="matrix-controls" aria-label="Filtra e ordina task">
+          {canManage && <>
+            <label className="collaborator-filter"><UsersRound size={15} /><span className="sr-only">Collaboratore</span><select value={personId} onChange={(event) => setPersonId(event.target.value)}><option value="">Tutti</option>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.display_name}</option>)}</select></label>
+            <button className={filter === 'mine' && !personId ? 'is-active' : ''} onClick={() => { setFilter('mine'); setPersonId('') }}>Solo miei</button>
+            <button className={filter === 'assigned' && !personId ? 'is-active' : ''} onClick={() => { setFilter('assigned'); setPersonId('') }}>Assegnati da me</button>
+          </>}
+          <div className="sort-switch">
           <button
             className={sortMode === 'manual' ? 'is-active' : ''}
             onClick={() => setSortMode('manual')}
@@ -147,6 +196,7 @@ export function HomePage({ ownerId }: { ownerId: string }) {
             <ArrowDownUp size={15} />
             Per scadenza
           </button>
+          </div>
         </div>
       </section>
 
@@ -174,12 +224,17 @@ export function HomePage({ ownerId }: { ownerId: string }) {
             <TaskColumn
               quadrant="inbox"
               tasks={inboxTasks}
-              dragDisabled={sortMode === 'due'}
+              dragDisabled={sortMode === 'due' || !canManage}
               recentlyMovedTaskId={recentlyMovedTaskId}
+              currentProfile={currentProfile}
+              profiles={profiles}
+              canManage={canManage}
               onEdit={setEditingTask}
-              onToggle={(task) => void handleToggle(task)}
+              onToggle={(task) => void (canManage ? handleToggle(task) : handleMemberAction(task, 'complete'))}
+              onAssign={setAssigningTask}
+              onMemberAction={(task, action, message) => void handleMemberAction(task, action, message)}
             >
-              <QuickAdd
+              {canManage && <QuickAdd
                 onAdd={async (title) => {
                   setActionError(null)
                   try {
@@ -188,7 +243,7 @@ export function HomePage({ ownerId }: { ownerId: string }) {
                     setActionError('Non è stato possibile aggiungere il task.')
                   }
                 }}
-              />
+              />}
             </TaskColumn>
 
             <section className="matrix-wrap" aria-label="Matrice di Eisenhower">
@@ -206,10 +261,15 @@ export function HomePage({ ownerId }: { ownerId: string }) {
                     key={quadrant}
                     quadrant={quadrant}
                     tasks={tasksByQuadrant.get(quadrant) ?? []}
-                    dragDisabled={sortMode === 'due'}
+                    dragDisabled={sortMode === 'due' || !canManage}
                     recentlyMovedTaskId={recentlyMovedTaskId}
+                    currentProfile={currentProfile}
+                    profiles={profiles}
+                    canManage={canManage}
                     onEdit={setEditingTask}
-                    onToggle={(task) => void handleToggle(task)}
+                    onToggle={(task) => void (canManage ? handleToggle(task) : handleMemberAction(task, 'complete'))}
+                    onAssign={setAssigningTask}
+                    onMemberAction={(task, action, message) => void handleMemberAction(task, action, message)}
                   />
                 ))}
               </div>
@@ -218,7 +278,7 @@ export function HomePage({ ownerId }: { ownerId: string }) {
         </DndContext>
       )}
 
-      <TaskEditor
+      {canManage && <TaskEditor
         task={editingTask}
         onClose={() => setEditingTask(null)}
         onSave={async (id, patch) => {
@@ -231,6 +291,8 @@ export function HomePage({ ownerId }: { ownerId: string }) {
           }
         }}
       />
+      }
+      <AssignmentModal task={assigningTask} teammates={teammates} onClose={() => setAssigningTask(null)} onAssign={handleAssign} />
     </main>
   )
 }

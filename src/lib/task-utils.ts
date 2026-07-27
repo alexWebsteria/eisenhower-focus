@@ -27,7 +27,7 @@ export const quadrantMeta: Record<
     action: 'Decidi quando',
   },
   delegate: {
-    title: 'Delega',
+    title: 'Assegna / Delega',
     eyebrow: 'Non importante · Urgente',
     description: 'Da affidare o risolvere velocemente.',
     action: 'Assegna',

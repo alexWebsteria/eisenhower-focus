@@ -23,6 +23,9 @@ function task(overrides: Partial<Task> & Pick<Task, 'id'>): Task {
     archive_reason: null,
     created_at: '2026-07-27T10:00:00Z',
     updated_at: '2026-07-27T10:00:00Z',
+    assignee_id: null,
+    priority: 'normal',
+    started_at: null,
     ...rest,
   }
 }

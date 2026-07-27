@@ -1,23 +1,28 @@
 import { useEffect, useState } from 'react'
-import { Archive, Grid2X2, LogOut } from 'lucide-react'
+import { Archive, Bell, Grid2X2, LogOut, UsersRound } from 'lucide-react'
 import { Brand } from './components/Brand'
 import { useAuth } from './hooks/useAuth'
+import { useTeam } from './hooks/useTeam'
 import { supabase } from './lib/supabase'
 import { ArchivePage } from './pages/ArchivePage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
+import { TeamPage } from './pages/TeamPage'
 
-type Route = '/' | '/archive'
+type Route = '/' | '/archive' | '/team'
 
 export function App() {
   const { session, loading } = useAuth()
+  const { profile, team, notifications, loading: teamLoading, markAllRead } = useTeam()
+  const [showNotifications, setShowNotifications] = useState(false)
+  const [matrixPersonId, setMatrixPersonId] = useState('')
   const [route, setRoute] = useState<Route>(
-    window.location.pathname === '/archive' ? '/archive' : '/',
+    window.location.pathname === '/archive' ? '/archive' : window.location.pathname === '/team' ? '/team' : '/',
   )
 
   useEffect(() => {
     function onPopState() {
-      setRoute(window.location.pathname === '/archive' ? '/archive' : '/')
+      setRoute(window.location.pathname === '/archive' ? '/archive' : window.location.pathname === '/team' ? '/team' : '/')
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
@@ -28,7 +33,7 @@ export function App() {
     setRoute(nextRoute)
   }
 
-  if (loading) {
+  if (loading || (session && teamLoading)) {
     return (
       <div className="app-loading">
         <Brand />
@@ -37,7 +42,9 @@ export function App() {
     )
   }
 
-  if (!session) return <LoginPage />
+  if (!session || !profile) return <LoginPage />
+  const isManager = profile.role === 'manager'
+  const unreadCount = notifications.filter((item) => !item.read_at).length
 
   return (
     <div className="app-shell">
@@ -49,11 +56,12 @@ export function App() {
         <nav aria-label="Navigazione principale">
           <button
             className={route === '/' ? 'is-active' : ''}
-            onClick={() => navigate('/')}
+            onClick={() => { setMatrixPersonId(''); navigate('/') }}
           >
             <Grid2X2 size={16} />
             Matrice
           </button>
+          {isManager && <button className={route === '/team' ? 'is-active' : ''} onClick={() => navigate('/team')}><UsersRound size={16} />Team</button>}
           <button
             className={route === '/archive' ? 'is-active' : ''}
             onClick={() => navigate('/archive')}
@@ -64,6 +72,7 @@ export function App() {
         </nav>
 
         <div className="header-account">
+          <div className="notification-wrap"><button className="icon-button notification-button" onClick={() => { setShowNotifications((current) => !current); if (unreadCount) void markAllRead() }} aria-label="Notifiche" title="Notifiche"><Bell size={17} />{unreadCount > 0 && <span>{unreadCount}</span>}</button>{showNotifications && <div className="notification-panel"><strong>Notifiche</strong>{notifications.length ? notifications.map((item) => <p key={item.id}>{item.message}</p>) : <p>Nessuna novità.</p>}</div>}</div>
           <div className="account-copy">
             <span>Il tuo spazio</span>
             <strong>{session.user.email}</strong>
@@ -83,9 +92,11 @@ export function App() {
       </header>
 
       {route === '/' ? (
-        <HomePage ownerId={session.user.id} />
+        <HomePage ownerId={session.user.id} currentProfile={profile} profiles={team} selectedPersonId={matrixPersonId} />
+      ) : route === '/team' && isManager ? (
+        <TeamPage teammates={team.filter((person) => person.role === 'member')} onOpenMatrix={(profileId) => { setMatrixPersonId(profileId); navigate('/') }} />
       ) : (
-        <ArchivePage />
+        <ArchivePage canRestore={isManager} />
       )}
     </div>
   )

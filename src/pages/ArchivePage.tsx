@@ -15,7 +15,7 @@ import {
 } from '../lib/task-utils'
 import type { ArchiveReason, Task } from '../types'
 
-export function ArchivePage() {
+export function ArchivePage({ canRestore = true }: { canRestore?: boolean }) {
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -177,6 +177,7 @@ export function ArchivePage() {
               key={task.id}
               task={task}
               restoring={restoringId === task.id}
+              canRestore={canRestore}
               onRestore={() => void handleRestore(task)}
             />
           ))}
@@ -201,10 +202,12 @@ export function ArchivePage() {
 function ArchiveRow({
   task,
   restoring,
+  canRestore,
   onRestore,
 }: {
   task: Task
   restoring: boolean
+  canRestore: boolean
   onRestore: () => void
 }) {
   const due = formatDueDate(task)
@@ -239,14 +242,14 @@ function ArchiveRow({
       <span className={`reason-badge reason-${task.archive_reason}`}>
         {archiveReasonLabel(task.archive_reason)}
       </span>
-      <button
+      {canRestore ? <button
         className="button restore-button"
         onClick={onRestore}
         disabled={restoring}
       >
         <RotateCcw size={15} />
         {restoring ? 'Ripristino…' : 'Ripristina'}
-      </button>
+      </button> : <span className="reason-badge">Consultazione</span>}
     </article>
   )
 }

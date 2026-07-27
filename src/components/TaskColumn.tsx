@@ -7,14 +7,20 @@ import { Archive, Inbox as InboxIcon } from 'lucide-react'
 import { quadrantMeta } from '../lib/task-utils'
 import type { Quadrant, Task } from '../types'
 import { TaskCard } from './TaskCard'
+import type { Profile } from '../types'
 
 type TaskColumnProps = {
   quadrant: Quadrant
   tasks: Task[]
   dragDisabled: boolean
   recentlyMovedTaskId: string | null
+  currentProfile: Profile
+  profiles: Profile[]
+  canManage: boolean
   onEdit: (task: Task) => void
   onToggle: (task: Task) => void
+  onAssign: (task: Task) => void
+  onMemberAction: (task: Task, action: 'start' | 'complete' | 'comment' | 'problem' | 'deadline_request', message?: string) => void
   children?: React.ReactNode
 }
 
@@ -23,8 +29,13 @@ export function TaskColumn({
   tasks,
   dragDisabled,
   recentlyMovedTaskId,
+  currentProfile,
+  profiles,
+  canManage,
   onEdit,
   onToggle,
+  onAssign,
+  onMemberAction,
   children,
 }: TaskColumnProps) {
   const zoneId = `zone:${quadrant}`
@@ -61,8 +72,13 @@ export function TaskColumn({
                   task={task}
                   dragDisabled={dragDisabled}
                   isRecentlyMoved={task.id === recentlyMovedTaskId}
+                  currentProfile={currentProfile}
+                  profiles={profiles}
+                  canManage={canManage}
                   onEdit={onEdit}
                   onToggle={onToggle}
+                  onAssign={onAssign}
+                  onMemberAction={onMemberAction}
                 />
               ))}
             </div>
@@ -113,8 +129,13 @@ export function TaskColumn({
               task={task}
               dragDisabled={dragDisabled}
               isRecentlyMoved={task.id === recentlyMovedTaskId}
+              currentProfile={currentProfile}
+              profiles={profiles}
+              canManage={canManage}
               onEdit={onEdit}
               onToggle={onToggle}
+              onAssign={onAssign}
+              onMemberAction={onMemberAction}
             />
           ))}
         </div>
