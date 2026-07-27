@@ -925,6 +925,10 @@ h3,
   box-shadow: 0 8px 18px rgba(31, 28, 22, 0.1);
 }
 
+.task-card:active {
+  cursor: grabbing;
+}
+
 .task-card.is-dragging {
   z-index: 20;
   opacity: 0.76;
@@ -1049,13 +1053,9 @@ h3,
   cursor: grab;
 }
 
-.drag-handle:hover:not(:disabled) {
+.task-card:hover .drag-handle {
   background: #efebe2;
   color: var(--ink);
-}
-
-.drag-handle:active {
-  cursor: grabbing;
 }
 
 .column-empty {

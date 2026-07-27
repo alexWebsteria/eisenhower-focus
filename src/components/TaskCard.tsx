@@ -34,6 +34,8 @@ export function TaskCard({
         transform: CSS.Transform.toString(transform),
         transition,
       }}
+      {...attributes}
+      {...listeners}
       className={`task-card ${task.completed_at ? 'is-complete' : ''} ${
         isDragging ? 'is-dragging' : ''
       }`}
@@ -46,6 +48,7 @@ export function TaskCard({
             : `Completa “${task.title}”`
         }
         aria-pressed={Boolean(task.completed_at)}
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {
           event.stopPropagation()
           onToggle(task)
@@ -76,16 +79,9 @@ export function TaskCard({
         </div>
       </button>
 
-      <button
-        className="drag-handle"
-        aria-label={`Trascina “${task.title}”`}
-        disabled={dragDisabled}
-        onClick={(event) => event.stopPropagation()}
-        {...attributes}
-        {...listeners}
-      >
+      <span className="drag-handle" aria-hidden="true">
         <GripVertical size={17} />
-      </button>
+      </span>
     </article>
   )
 }
