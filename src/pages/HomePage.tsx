@@ -34,6 +34,7 @@ export function HomePage({ ownerId, currentProfile, profiles, selectedPersonId =
     refresh,
     addTask,
     editTask,
+    removeTask,
     moveTasks,
   } = useTasks(ownerId)
   const [sortMode, setSortMode] = useState<SortMode>('manual')
@@ -287,6 +288,15 @@ export function HomePage({ ownerId, currentProfile, profiles, selectedPersonId =
             return await editTask(id, patch)
           } catch (cause) {
             setActionError('Non è stato possibile salvare le modifiche.')
+            throw cause
+          }
+        }}
+        onDelete={async (id) => {
+          setActionError(null)
+          try {
+            await removeTask(id)
+          } catch (cause) {
+            setActionError('Non è stato possibile eliminare il task.')
             throw cause
           }
         }}

@@ -189,6 +189,13 @@ h3,
   background: #fff;
 }
 
+.button.danger {
+  margin-right: auto;
+  border-color: #e6584d;
+  background: #fff5f3;
+  color: #b93b32;
+}
+
 .icon-button {
   display: inline-grid;
   width: 38px;
@@ -460,10 +467,23 @@ h3,
 
 .brand-button {
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   padding: 0;
   border: 0;
   background: transparent;
   cursor: pointer;
+}
+
+.app-version {
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
 }
 
 .app-header nav {
@@ -1565,6 +1585,10 @@ h3,
   }
 
   .brand-button .brand > span:last-child {
+    display: none;
+  }
+
+  .app-version {
     display: none;
   }
 

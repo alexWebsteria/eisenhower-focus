@@ -7,13 +7,21 @@ import {
 } from '../lib/team'
 import type { Notification, Profile } from '../types'
 
-export function useTeam() {
+export function useTeam(userId?: string) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [team, setTeam] = useState<Profile[]>([])
   const [notifications, setNotifications] = useState<Notification[]>([])
   const [loading, setLoading] = useState(true)
 
   const refresh = useCallback(async () => {
+    if (!userId) {
+      setProfile(null)
+      setTeam([])
+      setNotifications([])
+      setLoading(false)
+      return
+    }
+
     setLoading(true)
     try {
       const [nextProfile, nextTeam, nextNotifications] = await Promise.all([
@@ -27,7 +35,7 @@ export function useTeam() {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
     void refresh()

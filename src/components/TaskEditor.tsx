@@ -1,19 +1,21 @@
 import { FormEvent, useEffect, useState } from 'react'
-import { CalendarDays, Clock3, Save, Tag, X } from 'lucide-react'
+import { CalendarDays, Clock3, Save, Tag, Trash2, X } from 'lucide-react'
 import type { Task, TaskUpdate } from '../types'
 
 type TaskEditorProps = {
   task: Task | null
   onClose: () => void
   onSave: (id: string, patch: TaskUpdate) => Promise<unknown>
+  onDelete: (id: string) => Promise<unknown>
 }
 
-export function TaskEditor({ task, onClose, onSave }: TaskEditorProps) {
+export function TaskEditor({ task, onClose, onSave, onDelete }: TaskEditorProps) {
   const [title, setTitle] = useState('')
   const [dueDate, setDueDate] = useState('')
   const [dueTime, setDueTime] = useState('')
   const [tag, setTag] = useState('')
   const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     if (!task) return
@@ -49,6 +51,20 @@ export function TaskEditor({ task, onClose, onSave }: TaskEditorProps) {
       onClose()
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!task || !window.confirm(`Eliminare definitivamente il task “${task.title}”?`)) return
+
+    setDeleting(true)
+    try {
+      await onDelete(task.id)
+      onClose()
+    } catch {
+      // L'errore viene mostrato dalla pagina, lasciando aperta la finestra di modifica.
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -129,13 +145,22 @@ export function TaskEditor({ task, onClose, onSave }: TaskEditorProps) {
           </label>
 
           <div className="editor-actions">
+            <button
+              type="button"
+              className="button danger"
+              onClick={() => void handleDelete()}
+              disabled={saving || deleting}
+            >
+              <Trash2 size={16} />
+              {deleting ? 'Eliminazione…' : 'Elimina'}
+            </button>
             <button type="button" className="button ghost" onClick={onClose}>
               Annulla
             </button>
             <button
               type="submit"
               className="button primary"
-              disabled={!title.trim() || saving}
+              disabled={!title.trim() || saving || deleting}
             >
               <Save size={16} />
               {saving ? 'Salvataggio…' : 'Salva modifiche'}
