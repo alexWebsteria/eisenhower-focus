@@ -8,12 +8,13 @@ import { ArchivePage } from './pages/ArchivePage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { TeamPage } from './pages/TeamPage'
+import { version as appVersion } from '../package.json'
 
 type Route = '/' | '/archive' | '/team'
 
 export function App() {
   const { session, loading } = useAuth()
-  const { profile, team, notifications, loading: teamLoading, markAllRead } = useTeam()
+  const { profile, team, notifications, loading: teamLoading, markAllRead } = useTeam(session?.user.id)
   const [showNotifications, setShowNotifications] = useState(false)
   const [matrixPersonId, setMatrixPersonId] = useState('')
   const [route, setRoute] = useState<Route>(
@@ -33,7 +34,7 @@ export function App() {
     setRoute(nextRoute)
   }
 
-  if (loading || (session && teamLoading)) {
+  if (loading || (session && (teamLoading || !profile))) {
     return (
       <div className="app-loading">
         <Brand />
@@ -51,6 +52,7 @@ export function App() {
       <header className="app-header">
         <button className="brand-button" onClick={() => navigate('/')}>
           <Brand />
+          <span className="app-version">v{appVersion}</span>
         </button>
 
         <nav aria-label="Navigazione principale">

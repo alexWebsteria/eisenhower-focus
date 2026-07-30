@@ -51,6 +51,11 @@ export async function updateTask(id: string, patch: TaskUpdate) {
   return data as Task
 }
 
+export async function deleteTask(id: string) {
+  const { error } = await supabase.from('tasks').delete().eq('id', id)
+  if (error) throw error
+}
+
 export async function reorderTasks(updates: ReorderUpdate[]) {
   const { error } = await supabase.rpc('reorder_tasks', {
     p_updates: updates,

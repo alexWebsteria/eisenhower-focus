@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
   createInboxTask,
+  deleteTask,
   getActiveTasks,
   reorderTasks,
   updateTask,
@@ -55,6 +56,11 @@ export function useTasks(ownerId: string) {
     }
   }, [tasks])
 
+  const removeTask = useCallback(async (id: string) => {
+    await deleteTask(id)
+    setTasks((current) => current.filter((task) => task.id !== id))
+  }, [])
+
   const moveTasks = useCallback(
     async (updates: ReorderUpdate[]) => {
       const previous = tasks
@@ -84,6 +90,7 @@ export function useTasks(ownerId: string) {
     refresh,
     addTask,
     editTask,
+    removeTask,
     moveTasks,
   }
 }
